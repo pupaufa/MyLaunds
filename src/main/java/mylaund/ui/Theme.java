@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -81,6 +83,8 @@ final class Theme {
             }
         } catch (Exception e) {
             // tampilan bawaan Java tetap dipakai bila Nimbus tidak tersedia
+            Logger.getLogger(Theme.class.getName())
+                    .log(Level.WARNING, "Tampilan Nimbus gagal dipasang", e);
         }
         UIManager.put("defaultFont", new FontUIResource(new Font("Segoe UI", Font.PLAIN, 13)));
     }

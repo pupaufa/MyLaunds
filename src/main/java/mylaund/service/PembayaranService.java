@@ -6,6 +6,8 @@ package mylaund.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import mylaund.exception.PembayaranDitolakException;
+import mylaund.exception.PembayaranTidakValidException;
 import mylaund.model.ITransaksi;
 import mylaund.model.Pembayaran;
 import mylaund.model.Pesanan;
@@ -19,21 +21,32 @@ public class PembayaranService {
     }
 
     public Pembayaran prosesPembayaran(String idPembayaran, Pesanan pesanan, double jumlahBayar, String metode) {
-        if (pesanan.getDaftarDetail().isEmpty()) {
-            throw new IllegalStateException("Pesanan " + pesanan.getIdPesanan() + " belum memiliki item layanan.");
-        }
-        if (sudahDibayar(pesanan.getIdPesanan())) {
-            throw new IllegalStateException("Pesanan " + pesanan.getIdPesanan() + " sudah dibayar.");
-        }
-        if (jumlahBayar <= 0) {
-            throw new IllegalArgumentException("Jumlah pembayaran harus lebih dari 0.");
-        }
+        pastikanBolehDibayar(pesanan);
+        pastikanNominalValid(pesanan, jumlahBayar);
         Pembayaran pembayaran = new Pembayaran(idPembayaran, pesanan, LocalDateTime.now(), jumlahBayar, metode);
         if (!pembayaran.catat()) {
-            throw new IllegalArgumentException("Jumlah pembayaran kurang dari total biaya pesanan.");
+            throw new PembayaranTidakValidException("Jumlah pembayaran kurang dari total biaya pesanan.",
+                    pesanan.getIdPesanan(), jumlahBayar, pesanan.getTotalBiaya());
         }
         transaksiRepo.simpanPembayaran(pembayaran);
         return pembayaran;
+    }
+
+    private void pastikanBolehDibayar(Pesanan pesanan) {
+        String id = pesanan.getIdPesanan();
+        if (pesanan.getDaftarDetail().isEmpty()) {
+            throw new PembayaranDitolakException("Pesanan " + id + " belum memiliki item layanan.", id);
+        }
+        if (sudahDibayar(id)) {
+            throw new PembayaranDitolakException("Pesanan " + id + " sudah dibayar.", id);
+        }
+    }
+
+    private void pastikanNominalValid(Pesanan pesanan, double jumlahBayar) {
+        if (Double.isNaN(jumlahBayar) || Double.isInfinite(jumlahBayar) || jumlahBayar <= 0) {
+            throw new PembayaranTidakValidException("Jumlah pembayaran harus berupa angka hingga dan lebih dari 0.",
+                    pesanan.getIdPesanan(), jumlahBayar, pesanan.getTotalBiaya());
+        }
     }
 
     public boolean sudahDibayar(String idPesanan) {
